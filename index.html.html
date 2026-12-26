@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Secretary Dashboard - アンディ</title>
+  <style>
+    :root {
+      --bg: linear-gradient(135deg, #fff6e9 0%, #eaf6ff 52%, #fdeef4 100%);
+      --card-bg: #ffffff;
+      --title-color: #1f2937;
+      --text: #2d3436;
+      --sub: #6b7280;
+      --pink: #ff6b81;
+      --pink-bg: #fff0f3;
+      --pink-border: #fecdd3;
+      --mint: #14b8a6;
+      --mint-dark: #0f766e;
+      --mint-bg: #e6fbf8;
+      --mint-border: #99f6e4;
+      --sky: #3a86ff;
+      --sky-bg: #eef6ff;
+      --yellow: #f59e0b;
+      --yellow-dark: #b45309;
+      --yellow-bg: #fff8e1;
+      --yellow-border: #fde68a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Segoe UI", "Meiryo", sans-serif;
+      padding: 20px 24px 28px;
+      min-height: 100vh;
+    }
+    .header-title {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--title-color);
+      margin-bottom: 18px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr 1.05fr;
+      gap: 20px;
+      max-width: 1320px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 22px 20px;
+      box-shadow: 0 10px 28px rgba(31, 41, 55, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      display: flex;
+      flex-direction: column;
+    }
+    .section-pill-wrap { text-align: center; margin-bottom: 12px; }
+    .pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      padding: 5px 16px;
+      border-radius: 999px;
+      color: var(--sky);
+      background: var(--sky-bg);
+    }
+    .pill.mint { color: var(--mint-dark); background: var(--mint-bg); }
+    .pill.pink { color: #e11d48; background: var(--pink-bg); }
+    .pill.yellow { color: var(--yellow-dark); background: var(--yellow-bg); }
+
+    .clock-area { text-align: center; margin-bottom: 20px; }
+    .clock { font-size: 46px; font-weight: 800; letter-spacing: 2px; color: var(--title-color); line-height: 1.1; }
+    .date { font-size: 14px; color: var(--sub); margin-top: 6px; font-weight: 600; }
+
+    .weather-block { margin-bottom: 18px; }
+    .weather-block:last-child { margin-bottom: 0; }
+    .w-row {
+      display: grid;
+      grid-template-columns: 52px 1fr 1.3fr;
+      align-items: center;
+      padding: 9px 4px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .w-row:last-child { border-bottom: none; }
+    .w-city { color: var(--sky); font-weight: 800; font-size: 14px; }
+    .w-mid { color: var(--text); display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 600; }
+    .w-icon { font-size: 16px; line-height: 1; }
+    .w-right { color: var(--text); text-align: right; font-weight: 600; }
+
+    .ai-card { justify-content: space-between; }
+    .mic-area { display: flex; flex-direction: column; align-items: center; margin: 6px 0 12px; }
+    .mic-ring-outer {
+      width: 170px; height: 170px; border-radius: 50%; padding: 6px;
+      background: conic-gradient(from 0deg, #ff6b81, #fbbf24, #2ec4b6, #3a86ff, #c084fc, #ff6b81);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 24px rgba(58, 134, 255, 0.16);
+      cursor: pointer; transition: transform 0.15s ease;
+    }
+    .mic-ring-outer:hover { transform: scale(1.03); }
+    .mic-ring-outer.listening { animation: pulse-ring 1.2s ease-in-out infinite; }
+    @keyframes pulse-ring {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 107, 129, 0.45); }
+      50% { transform: scale(1.05); box-shadow: 0 0 0 14px rgba(255, 107, 129, 0); }
+    }
+    .mic-ring-inner {
+      width: 100%; height: 100%; border-radius: 50%; background: #ffffff;
+      border: 4px dashed rgba(255, 183, 3, 0.45);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; user-select: none;
+    }
+    .mic-icon { font-size: 36px; line-height: 1; margin-bottom: 6px; }
+    .mic-label { font-size: 11px; font-weight: 800; letter-spacing: 1px; color: var(--sub); }
+    .ai-status-box {
+      margin-top: 10px; background: #f8fafc; border: 1px solid #e2e8f0;
+      border-radius: 12px; padding: 6px 20px; text-align: center;
+    }
+    #ai-status-title { font-size: 13px; font-weight: 800; letter-spacing: 1.5px; color: var(--title-color); }
+    #ai-status-sub { font-size: 11px; color: var(--sub); margin-top: 1px; }
+
+    .handsfree-toggle {
+      margin-top: 10px; display: flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 700; color: var(--sub); cursor: pointer;
+      user-select: none; background: #f1f5f9; padding: 6px 14px;
+      border-radius: 999px; border: 1px solid #e2e8f0;
+    }
+    .handsfree-toggle.active { background: var(--mint-bg); color: var(--mint-dark); border-color: var(--mint-border); }
+    .mic-debug { margin-top: 8px; font-size: 11px; color: var(--sub); text-align: center; min-height: 16px; }
+
+    .chat-box { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; max-height: 210px; overflow-y: auto; padding-right: 4px; }
+    .bubble { padding: 10px 14px; border-radius: 14px; font-size: 13px; line-height: 1.5; max-width: 92%; word-break: break-word; }
+    .bubble.ai { background: var(--pink-bg); color: var(--text); align-self: flex-start; border-bottom-left-radius: 4px; }
+    .bubble.user { background: var(--mint-bg); color: var(--text); align-self: flex-end; border-bottom-right-radius: 4px; font-weight: 600; }
+
+    .schedule-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; max-height: 240px; overflow-y: auto; padding-right: 2px; }
+    .event-row {
+      display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+      border-radius: 10px; font-size: 13px; border: 1.5px solid var(--mint-border); background: var(--mint-bg);
+    }
+    .event-row.kondate { border-color: var(--yellow-border); background: var(--yellow-bg); }
+    .event-row.hikiotoshi { border-color: var(--pink-border); background: var(--pink-bg); }
+    .event-time { font-size: 12px; font-weight: 700; color: var(--title-color); white-space: nowrap; flex-shrink: 0; }
+    .event-badge { font-size: 11px; font-weight: 800; color: #ffffff; background: var(--mint); padding: 2px 7px; border-radius: 5px; white-space: nowrap; flex-shrink: 0; }
+    .event-row.kondate .event-badge { background: var(--yellow); }
+    .event-row.hikiotoshi .event-badge { background: var(--pink); }
+    .event-title { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .notion-btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      margin: 4px 0 18px; background: #1f2937; color: #ffffff; border: none;
+      width: 100%; cursor: pointer; padding: 10px 16px; border-radius: 12px;
+      font-weight: 800; font-size: 13px; box-shadow: 0 4px 10px rgba(31, 41, 55, 0.18);
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .notion-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    textarea {
+      width: 100%; height: 110px; background: #fffdf5; border: 2px solid var(--yellow-border);
+      color: var(--text); padding: 12px; border-radius: 12px; resize: vertical; font-size: 13px; outline: none; line-height: 1.5;
+    }
+    textarea:focus { border-color: var(--yellow); }
+    .save-btn {
+      margin-top: 10px; background: var(--pink); border: none; color: #ffffff;
+      padding: 11px 16px; border-radius: 12px; cursor: pointer; width: 100%;
+      font-weight: 800; font-size: 14px; box-shadow: 0 4px 12px rgba(255, 107, 129, 0.3);
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .save-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .status { font-size: 11px; color: var(--sub); margin-top: 5px; text-align: right; font-weight: 600; min-height: 14px; }
+  </style>
+</head>
+<body>
+  <div class="header-title">AI SECRETARY DASHBOARD</div>
+
+  <div class="grid">
+    <!-- 左：時計・天気 -->
+    <div class="card">
+      <div class="section-pill-wrap"><span class="pill">SYSTEM TIME</span></div>
+      <div class="clock-area">
+        <div class="clock" id="clock">--:--:--</div>
+        <div class="date" id="date">----年--月--日 (-)</div>
+      </div>
+
+      <div class="weather-block">
+        <div class="section-pill-wrap"><span class="pill mint">WEATHER (NOW)</span></div>
+        <div id="weather">取得中...</div>
+      </div>
+
+      <div class="weather-block">
+        <div class="section-pill-wrap"><span class="pill pink">TOMORROW</span></div>
+        <div id="tomorrow-weather">取得中...</div>
+      </div>
+    </div>
+
+    <!-- 中央：AI音声秘書（アンディ） -->
+    <div class="card ai-card">
+      <div>
+        <div class="section-pill-wrap"><span class="pill pink">AI SECRETARY : アンディ</span></div>
+        <div class="mic-area">
+          <div class="mic-ring-outer" id="mic-btn" onclick="startSingleVoice()">
+            <div class="mic-ring-inner">
+              <div class="mic-icon">🎙️</div>
+              <div class="mic-label">TAP TO TALK</div>
+            </div>
+          </div>
+          <div class="ai-status-box">
+            <div id="ai-status-title">STANDBY</div>
+            <div id="ai-status-sub">タップしてお話しください</div>
+          </div>
+          <button type="button" class="handsfree-toggle" id="handsfree-btn" onclick="toggleHandsFree()">
+            🔇 ハンズフリー待機（アンディ呼出）：OFF
+          </button>
+          <div class="mic-debug" id="mic-debug"></div>
+        </div>
+      </div>
+
+      <div class="chat-box" id="chat-box">
+        <div class="bubble ai">こんばんは！鈴木さん。アンディです。マイクをタップするか、ハンズフリーをONにして「アンディ、明日の予定は？」のように話しかけてください。</div>
+      </div>
+    </div>
+
+    <!-- 右：予定・Notionボタン・同期メモ -->
+    <div class="card">
+      <div class="section-pill-wrap"><span class="pill mint">MY SCHEDULE (48H)</span></div>
+      <div class="schedule-list" id="schedule">読み込み中...</div>
+
+      <button class="notion-btn" onclick="openNotion()">🛒 Notion 買い物リストを開く</button>
+
+      <div class="section-pill-wrap"><span class="pill yellow">SYNC MEMO</span></div>
+      <textarea id="memo" placeholder="ここに書いたメモは2台のPCとスマホで同期されます"></textarea>
+      <button class="save-btn" onclick="saveNote()">スプレッドシートに保存</button>
+      <div class="status" id="save-status"></div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyV6b7YOmEXaFFLnz9QPyhpmIjnDX_kSH6DQTqyA8IN1_SDC9VbZKWDaQU2VpreiC3F/exec';
+    const NOTION_URL = 'https://app.notion.com/p/2e6855541ab780298464d9ff3f4af274';
+
+    function openNotion() {
+      window.open(NOTION_URL, '_blank', 'noopener,noreferrer');
+    }
+
+    let cachedData = { events: [], weatherList: [] };
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toTimeString().slice(0, 8);
+      const days = ['日','月','火','水','木','金','土'];
+      document.getElementById('date').textContent =
+        `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 (${days[now.getDay()]})`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // JSONPでGASからデータ取得
+    function onDashboardData(data) {
+      cachedData = data;
+
+      document.getElementById('weather').innerHTML = data.weatherList.map(w =>
+        `<div class="w-row">
+          <span class="w-city">${w.name}</span>
+          <span class="w-mid"><span class="w-icon">${w.nowIcon}</span>(降水 ${w.nowPop})</span>
+          <span class="w-right">気温 ${w.temp} / 湿度 ${w.hum}</span>
+        </div>`
+      ).join('');
+
+      document.getElementById('tomorrow-weather').innerHTML = data.weatherList.map(w =>
+        `<div class="w-row">
+          <span class="w-city">${w.name}</span>
+          <span class="w-mid"><span class="w-icon">${w.tomorrowIcon}</span>(降水 ${w.tomorrowPop})</span>
+          <span class="w-right">気温 ${w.tomorrowTemp} / 湿度 ${w.tomorrowHum}</span>
+        </div>`
+      ).join('');
+
+      const sch = document.getElementById('schedule');
+      if (!data.events.length) {
+        sch.innerHTML = '<div style="font-size:13px; color:#6b7280; text-align:center; padding:12px;">直近の予定はありません</div>';
+      } else {
+        sch.innerHTML = data.events.map(e =>
+          `<div class="event-row ${e.type || 'main'}">
+            <span class="event-time">${e.time}</span>
+            <span class="event-badge">[${e.badge || '予定'}]</span>
+            <span class="event-title">${e.title}</span>
+          </div>`
+        ).join('');
+      }
+
+      document.getElementById('memo').value = data.memo || '';
+    }
+
+    function loadDashboard() {
+      const s = document.createElement('script');
+      s.src = GAS_API_URL + '?callback=onDashboardData&t=' + Date.now();
+      s.onerror = () => {
+        document.getElementById('schedule').innerHTML =
+          '<div style="font-size:12px; color:#e11d48; text-align:center; padding:12px;">JSONP読み込みエラー。<br>コード.gsを最新にして「新バージョン」でデプロイしてください。</div>';
+      };
+      document.body.appendChild(s);
+    }
+    loadDashboard();
+
+    async function saveNote() {
+      const text = document.getElementById('memo').value;
+      const statusEl = document.getElementById('save-status');
+      statusEl.textContent = '保存中...';
+      try {
+        await fetch(GAS_API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({ action: 'saveMemo', text: text })
+        });
+        statusEl.textContent = '保存しました';
+      } catch (err) {
+        statusEl.textContent = '保存に失敗しました';
+      }
+    }
+
+    function addBubble(text, sender) {
+      const box = document.getElementById('chat-box');
+      const div = document.createElement('div');
+      div.className = 'bubble ' + sender;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const uttr = new SpeechSynthesisUtterance(text);
+      uttr.lang = 'ja-JP';
+      uttr.rate = 1.05;
+      uttr.pitch = 1.15;
+      const voices = window.speechSynthesis.getVoices();
+      const jaVoices = voices.filter(v => v.lang.startsWith('ja'));
+      const female = jaVoices.find(v => /Google|Haruka|Ayumi|Kyoko|O-Ren|Nanami|Female/i.test(v.name)) || jaVoices[0];
+      if (female) uttr.voice = female;
+      window.speechSynthesis.speak(uttr);
+    }
+
+    function replyToQuery(q) {
+      const text = q.toLowerCase();
+      let reply = '';
+      if (text.includes('献立') || text.includes('ご飯') || text.includes('ごはん')) {
+        const list = cachedData.events.filter(e => e.type === 'kondate');
+        reply = list.length ? '直近の献立は、' + list.map(e => `${e.time}に「${e.title}」`).join('、') + 'です。' : '直近48時間の献立はまだ登録されていません。';
+      } else if (text.includes('引き落とし') || text.includes('引落') || text.includes('支払')) {
+        const list = cachedData.events.filter(e => e.type === 'hikiotoshi');
+        reply = list.length ? '直近の引き落としは、' + list.map(e => `${e.time}に「${e.title}」`).join('、') + 'があります。' : '直近48時間の引き落とし予定はありません。';
+      } else if (text.includes('予定') || text.includes('スケジュール')) {
+        const list = cachedData.events.slice(0, 4);
+        reply = list.length ? '直近の予定は、' + list.map(e => `${e.time}に「${e.title}」`).join('、') + 'です。' : '直近の予定はありません。';
+      } else if (text.includes('天気') || text.includes('気温') || text.includes('雨')) {
+        const target = ['浜松', '静岡', '名古屋', '東京'].find(c => text.includes(c)) || '浜松';
+        const w = cachedData.weatherList.find(item => item.name === target);
+        reply = w
+          ? (text.includes('明日')
+              ? `明日の${w.name}は${w.tomorrowText}、降水確率は${w.tomorrowPop}、気温${w.tomorrowTemp}の予報です。`
+              : `現在の${w.name}は${w.nowText}、気温${w.temp}、湿度${w.hum}です。`)
+          : '天気情報を取得できませんでした。';
+      } else {
+        reply = `「${q}」ですね。今は「予定」「献立」「引き落とし」「天気」などの質問にお答えできます。`;
+      }
+      addBubble(reply, 'ai');
+      speak(reply);
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let isHandsFree = false;
+    let activeRecognition = null;
+
+    function isWakeWordMatch(text) { return /アンディ|あんでぃ|andy|安藤|あんディ/i.test(text); }
+    function stripWakeWord(text) { return text.replace(/^(アンディ|あんでぃ|andy|安藤|あんディ)[、,\s ]*/i, '').trim(); }
+
+    function startSingleVoice() {
+      if (!SpeechRecognition) return addBubble('ChromeまたはEdgeでお試しください。', 'ai');
+      if (isHandsFree) return addBubble('現在ハンズフリー待機中です。', 'ai');
+      const btn = document.getElementById('mic-btn');
+      const title = document.getElementById('ai-status-title');
+      const sub = document.getElementById('ai-status-sub');
+      const debug = document.getElementById('mic-debug');
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'ja-JP';
+      recognition.interimResults = true;
+      btn.classList.add('listening');
+      title.textContent = 'LISTENING...';
+      sub.textContent = 'お話しください';
+      debug.textContent = 'マイク起動中...';
+      recognition.onresult = (event) => {
+        const res = event.results[event.results.length - 1];
+        const transcript = res[0].transcript;
+        debug.textContent = '認識中: ' + transcript;
+        if (res.isFinal) {
+          addBubble(transcript, 'user');
+          replyToQuery(stripWakeWord(transcript) || transcript);
+        }
+      };
+      recognition.onerror = (e) => { title.textContent = 'STANDBY'; sub.textContent = 'エラー: ' + e.error; debug.textContent = 'マイクエラー: ' + e.error; };
+      recognition.onend = () => { btn.classList.remove('listening'); title.textContent = 'STANDBY'; sub.textContent = 'タップしてお話しください'; };
+      recognition.start();
+    }
+
+    function toggleHandsFree() {
+      if (!SpeechRecognition) return addBubble('ChromeまたはEdgeでお試しください。', 'ai');
+      const hfBtn = document.getElementById('handsfree-btn');
+      const micBtn = document.getElementById('mic-btn');
+      const title = document.getElementById('ai-status-title');
+      const sub = document.getElementById('ai-status-sub');
+      const debug = document.getElementById('mic-debug');
+      isHandsFree = !isHandsFree;
+      if (isHandsFree) {
+        hfBtn.classList.add('active');
+        hfBtn.textContent = '🎙️ ハンズフリー待機（アンディ呼出）：ON';
+        title.textContent = 'WAITING...';
+        sub.textContent = '「アンディ、〜」と呼んでください';
+        debug.textContent = 'マイク待機を開始しました...';
+        startHandsFreeLoop();
+      } else {
+        hfBtn.classList.remove('active');
+        hfBtn.textContent = '🔇 ハンズフリー待機（アンディ呼出）：OFF';
+        micBtn.classList.remove('listening');
+        title.textContent = 'STANDBY';
+        sub.textContent = 'タップしてお話しください';
+        debug.textContent = '';
+        if (activeRecognition) { activeRecognition.stop(); activeRecognition = null; }
+      }
+    }
+
+    function startHandsFreeLoop() {
+      if (!isHandsFree) return;
+      const micBtn = document.getElementById('mic-btn');
+      const debug = document.getElementById('mic-debug');
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'ja-JP';
+      recognition.interimResults = true;
+      activeRecognition = recognition;
+      recognition.onstart = () => micBtn.classList.add('listening');
+      recognition.onresult = (event) => {
+        const res = event.results[event.results.length - 1];
+        const transcript = res[0].transcript;
+        debug.textContent = '聞こえた音: ' + transcript;
+        if (res.isFinal && isWakeWordMatch(transcript)) {
+          const query = stripWakeWord(transcript);
+          if (query) { addBubble(transcript, 'user'); replyToQuery(query); }
+          else { addBubble('はい、アンディです。ご用件をどうぞ。', 'ai'); speak('はい、アンディです。ご用件をどうぞ。'); }
+        }
+      };
+      recognition.onerror = (e) => { debug.textContent = 'マイクエラー: ' + e.error; };
+      recognition.onend = () => { if (isHandsFree) setTimeout(startHandsFreeLoop, 400); else micBtn.classList.remove('listening'); };
+      try { recognition.start(); } catch (e) { setTimeout(startHandsFreeLoop, 1000); }
+    }
+  </script>
+</body>
+</html>
